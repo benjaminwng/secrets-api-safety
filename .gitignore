@@ -1,0 +1,18 @@
+# 本机凭据与密钥文件：永远不要提交
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+.credentials*
+*credentials*.json
+
+# 依赖与日志
+node_modules/
+*.log
+
+# 本地打包产物（交付包请走加密渠道，不进仓库）
+*.7z
+*.zip
