@@ -128,13 +128,6 @@ node .\secrets-api-safety\scripts\check-env-format.js .\你的项目\.env --requ
 
 > 脚本是启发式辅助；不会替代人工判断，也不会检查聊天记录/截图。
 
-## 怎么分享给同事
-
-- 最省事：直接把上面「发给同事的群公告」整段发给同事，或只发「一句话安装」里对应系统的那条命令。
-- 把整个 `secrets-api-safety` 文件夹打 zip 发给他（里面**没有**任何密钥、没有个人信息，可直接发飞书/邮件）。
-- 对方解压后按上面「安装到 DSH / 手动安装到 Codex」复制到对应目录，新开会话即可。
-- 团队共同的仓库可直接把 `.agents/skills/secrets-api-safety` 提交到仓库，大家自动有。
-
 ## 来源
 
 基于 2026-11/12 这个工作区 `ecang-api-kit`、`ecang-web` 交付过程与 `cc-safety-net-kit` 的实际经验整理（详见 `references/field-notes-this-project.md`）。已脱敏：文档中所有 API key、订单号、客户信息均为占位符。
