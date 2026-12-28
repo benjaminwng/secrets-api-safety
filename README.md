@@ -4,7 +4,7 @@
 
 适用于 **DeepSeek Harness（DSH）、Codex** 以及其他支持 `SKILL.md`（Agent Skills 格式）的编码 agent。
 
-## 一键安装到 Codex（推荐，无需 Git）
+## 一句话安装
 
 **Windows（PowerShell 5.1+）：**
 
@@ -17,6 +17,10 @@ irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/instal
 ```sh
 curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
 ```
+
+装到当前用户的 Codex skills 目录，免 Git、免管理员权限，重复执行会自动覆盖更新；装完**新开一个 Codex 会话**即生效。GitHub raw 打不开时见下方「安装细节与镜像」。
+
+## 安装细节与镜像
 
 如果 GitHub raw 打不开，改用 jsDelivr 镜像：
 
@@ -139,7 +143,7 @@ node .\secrets-api-safety\scripts\check-env-format.js .\你的项目\.env --requ
 
 ## 怎么分享给同事
 
-- 最省事：直接把上面「发给同事的群公告」整段发给同事，或只发「一键安装到 Codex」里对应系统的那条命令。
+- 最省事：直接把上面「发给同事的群公告」整段发给同事，或只发「一句话安装」里对应系统的那条命令。
 - 把整个 `secrets-api-safety` 文件夹打 zip 发给他（里面**没有**任何密钥、没有个人信息，可直接发飞书/邮件）。
 - 对方解压后按上面「安装到 DSH / 手动安装到 Codex」复制到对应目录，新开会话即可。
 - 团队共同的仓库可直接把 `.agents/skills/secrets-api-safety` 提交到仓库，大家自动有。
