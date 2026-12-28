@@ -4,6 +4,53 @@
 
 适用于 **DeepSeek Harness（DSH）、Codex** 以及其他支持 `SKILL.md`（Agent Skills 格式）的编码 agent。
 
+## 一键安装到 Codex（推荐，无需 Git）
+
+**Windows（PowerShell 5.1+）：**
+
+```powershell
+irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.ps1 | iex
+```
+
+**macOS / Linux（终端）：**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
+```
+
+如果 GitHub raw 打不开，改用 jsDelivr 镜像：
+
+```powershell
+# Windows
+irm https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main/install.ps1 | iex
+```
+
+```sh
+# macOS / Linux
+curl -fsSL https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main/install.sh | bash
+```
+
+- 安装位置：Windows 为 `%USERPROFILE%\.agents\skills\secrets-api-safety`，macOS/Linux 为 `~/.agents/skills/secrets-api-safety`。
+- 不需要 Git，不需要管理员权限；重复执行会覆盖更新。
+- 脚本只做：下载本仓库公开 zip → 解压 → 复制到当前用户的 skills 目录 → 校验 `SKILL.md` 存在。脚本源码是仓库里的 `install.ps1` / `install.sh`，可先查看再执行。
+- 装完**新开一个 Codex 会话**即生效。极少数旧版 Codex 读 `%USERPROFILE%\.codex\skills\`（macOS/Linux 为 `~/.codex/skills/`），如果新会话识别不到，把目标改到该目录即可。
+
+## 发给同事的群公告（可直接复制）
+
+```text
+【分享】给 Codex 装一个密钥安全 skill：secrets-api-safety
+作用：防止 AI 把 API key / token / .env 写进对话、代码、文档、交付包或 git；附带只读扫描脚本和泄露处置 SOP。
+
+Windows（PowerShell，一条命令，免 Git）：
+irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.ps1 | iex
+
+macOS / Linux（终端）：
+curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
+
+装完新开一个 Codex 会话即生效。已脱敏，不含任何密钥。
+仓库/说明：https://github.com/benjaminwng/secrets-api-safety
+```
+
 ## 包里有什么
 
 ```
@@ -36,26 +83,7 @@ git clone https://github.com/benjaminwng/secrets-api-safety.git
 # 方式二：在 GitHub 页面 Code → Download ZIP，解压得到 secrets-api-safety 文件夹
 ```
 
-拿到 `secrets-api-safety` 文件夹后，按下面「安装到 DSH / Codex」复制到对应 skills 目录即可。
-
-## 一条命令安装到 Codex（推荐，无需 Git）
-
-Windows（PowerShell）：
-
-```powershell
-irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.ps1 | iex
-```
-
-macOS / Linux（终端）：
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
-```
-
-- 安装位置：Windows 为 `%USERPROFILE%\.agents\skills\secrets-api-safety`，macOS/Linux 为 `~/.agents/skills/secrets-api-safety`；不需要管理员权限，重复执行会覆盖更新。
-- 脚本做的事只有：下载本仓库公开 zip → 解压 → 复制到当前用户的 skills 目录 → 校验 `SKILL.md` 存在。可直接在仓库里查看脚本内容。
-- 如果 GitHub raw 打不开，把命令里的 `https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main` 换成 `https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main`。
-- 安装完成后**新开一个 Codex 会话**即可生效。
+如果不用一键脚本（例如 DSH），拿到 `secrets-api-safety` 文件夹后按下面「安装到 DSH / 手动安装到 Codex」复制到对应 skills 目录即可。
 
 ## 安装到 DeepSeek Harness（DSH）
 
@@ -70,7 +98,7 @@ Get-ChildItem "$env:USERPROFILE\.dsh\skills\secrets-api-safety" -Recurse -File |
 
 之后在会话里正常提需求，agent 会按 `description` 自动加载；也可以直接说「用 secrets-api-safety skill」。
 
-## 安装到 Codex
+## 手动安装到 Codex（不用脚本）
 
 Codex 官方文档（`developers.openai.com/codex/skills`，2026-12-28 查阅）的 Skill 位置：
 - 用户级：`$HOME/.agents/skills/`（Windows 即 `%USERPROFILE%\.agents\skills\`）
@@ -111,9 +139,9 @@ node .\secrets-api-safety\scripts\check-env-format.js .\你的项目\.env --requ
 
 ## 怎么分享给同事
 
-- 最省事：直接把上面「一条命令安装到 Codex」中的命令发给同事，贴进 PowerShell / 终端执行即可。
+- 最省事：直接把上面「发给同事的群公告」整段发给同事，或只发「一键安装到 Codex」里对应系统的那条命令。
 - 把整个 `secrets-api-safety` 文件夹打 zip 发给他（里面**没有**任何密钥、没有个人信息，可直接发飞书/邮件）。
-- 对方解压后按上面「安装到 DSH / Codex」复制到对应目录，新开会话即可。
+- 对方解压后按上面「安装到 DSH / 手动安装到 Codex」复制到对应目录，新开会话即可。
 - 团队共同的仓库可直接把 `.agents/skills/secrets-api-safety` 提交到仓库，大家自动有。
 
 ## 来源
