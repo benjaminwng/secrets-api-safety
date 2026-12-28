@@ -39,20 +39,7 @@ curl -fsSL https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main/insta
 - 脚本只做：下载本仓库公开 zip → 解压 → 复制到当前用户的 skills 目录 → 校验 `SKILL.md` 存在。脚本源码是仓库里的 `install.ps1` / `install.sh`，可先查看再执行。
 - 装完**新开一个 Codex 会话**即生效。极少数旧版 Codex 读 `%USERPROFILE%\.codex\skills\`（macOS/Linux 为 `~/.codex/skills/`），如果新会话识别不到，把目标改到该目录即可。
 
-## 发给同事的群公告（可直接复制）
 
-```text
-【分享】给 Codex 装一个密钥安全 skill：secrets-api-safety
-作用：防止 AI 把 API key / token / .env 写进对话、代码、文档、交付包或 git；附带只读扫描脚本和泄露处置 SOP。
-
-Windows（PowerShell，一条命令，免 Git）：
-irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.ps1 | iex
-
-macOS / Linux（终端）：
-curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
-
-装完新开一个 Codex 会话即生效。已脱敏，不含任何密钥。
-仓库/说明：https://github.com/benjaminwng/secrets-api-safety
 ```
 
 ## 包里有什么
