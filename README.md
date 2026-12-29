@@ -1,28 +1,26 @@
-# secrets-api-safety skill（密钥与平台 API 防泄露）
+# Secrets & API Safety
 
-一个给同事直接安装使用的 Agent Skill：教 AI 助手在「日常办公 / 调各平台 API / 写脚本 / 做文档、截图、交付包 / git 提交」时守住密钥与平台 API 凭据，不把 key/token/secret 泄露出去。
+**English** | [简体中文](README.zh-CN.md)
 
-适用于 **DeepSeek Harness（DSH）、Codex** 以及其他支持 `SKILL.md`（Agent Skills 格式）的编码 agent。
+An Agent Skill that keeps API keys, tokens, and other credentials out of chats, code, logs, screenshots, archives, and Git. It works with **DeepSeek Harness (DSH)**, **Codex**, and other coding agents that support `SKILL.md` (Agent Skills).
 
-## 一句话安装
+## One-line install
 
-**Windows（PowerShell 5.1+）：**
+**Windows (PowerShell 5.1+):**
 
 ```powershell
 irm https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.ps1 | iex
 ```
 
-**macOS / Linux（终端）：**
+**macOS / Linux (Terminal):**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/benjaminwng/secrets-api-safety/main/install.sh | bash
 ```
 
-装到当前用户的 Codex skills 目录，免 Git、免管理员权限，重复执行会自动覆盖更新；装完**新开一个 Codex 会话**即生效。GitHub raw 打不开时见下方「安装细节与镜像」。
+The installer puts the skill in your personal Codex skills folder (`%USERPROFILE%\.agents\skills\secrets-api-safety` on Windows; `~/.agents/skills/secrets-api-safety` on macOS/Linux). It needs neither Git nor administrator rights, and running it again updates the skill. **Open a new Codex session after installing.**
 
-## 安装细节与镜像
-
-如果 GitHub raw 打不开，改用 jsDelivr 镜像：
+If GitHub raw is unreachable, use the jsDelivr mirror:
 
 ```powershell
 # Windows
@@ -34,100 +32,194 @@ irm https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main/install.ps1 
 curl -fsSL https://cdn.jsdelivr.net/gh/benjaminwng/secrets-api-safety@main/install.sh | bash
 ```
 
-- 安装位置：Windows 为 `%USERPROFILE%\.agents\skills\secrets-api-safety`，macOS/Linux 为 `~/.agents/skills/secrets-api-safety`。
-- 不需要 Git，不需要管理员权限；重复执行会覆盖更新。
-- 脚本只做：下载本仓库公开 zip → 解压 → 复制到当前用户的 skills 目录 → 校验 `SKILL.md` 存在。脚本源码是仓库里的 `install.ps1` / `install.sh`，可先查看再执行。
-- 装完**新开一个 Codex 会话**即生效。极少数旧版 Codex 读 `%USERPROFILE%\.codex\skills\`（macOS/Linux 为 `~/.codex/skills/`），如果新会话识别不到，把目标改到该目录即可。
+The installers only download this public repository, extract it, copy the skill into your user skills directory, and verify that `SKILL.md` exists. You can read [`install.ps1`](install.ps1) and [`install.sh`](install.sh) before running them.
 
+> Using DSH or an older Codex build? See [Manual installation](#manual-installation). For DSH, copy the `secrets-api-safety` folder to `%USERPROFILE%\.dsh\skills\secrets-api-safety` and start a new session.
 
-```
+## Security policy
 
-## 包里有什么
+> API credentials belong only where they are needed at runtime—a local secrets file, environment variables, or a secrets manager. They should never enter chats, code, documentation, logs, screenshots, Git, or plaintext archives.
 
-```
+### The five red lines
+
+1. **Never read, print, or copy a secret value.** Treat `.env` files, `*.key`, `*.pem`, `id_rsa`, `.credentials*`, token-bearing config files, browser cookies, and cloud credential JSON as restricted data—not ordinary files.
+   - To check whether something is configured, report only whether it exists or its length. Never output the content.
+   - To check whether it works, run the project's own smoke test and look only for `success:true`. Never print the secret to “verify” it.
+2. **If a security policy blocks you, stop immediately.** When you get `BLOCKED … secret.basename.env` or a similar rule ID:
+   - Stop. Don't switch paths or tools, don't base64-encode, split, or otherwise transform the value, and don't have another process read it for you.
+   - Tell the user which rule blocked the action, what you were trying to do, and what they can run locally instead.
+3. **Zero secret output.** Real values must never appear in replies, code, comments, examples, tests, docs, logs, error messages, screenshots, commits, PRs, or issues. Use obvious placeholders such as `<YOUR_API_KEY>`, `your-secret-key`, `test-secret`, or `example`. Even masked fragments like `ab****cd` are best avoided; say “configured (length N)” instead.
+4. **No secrets in command-line arguments, URLs, or front-end code.** Don't put keys in `curl ...?key=...`, in `-p` command-line arguments that process lists or shell history can expose, or in browser JavaScript, `localStorage`, or QR codes. Read them from environment variables or a local config file at runtime.
+5. **If a secret leaks, revoke or rotate it first.** Deleting a message, commit, or document only cleans up a copy. Until the key is revoked or rotated, the leak is still active.
+
+### Know what you're protecting
+
+| Type | Examples | How to handle it |
+|---|---|---|
+| Secret | App secrets, API keys, tokens, passwords, cookies, private keys, webhook URLs, connection strings with passwords | Never include in output; use only at runtime |
+| Identifier | `app_key`, `service_id`, `client_id`, tenant ID, domain, base URL | Not a password, but don't post it publicly—and never treat it as authorization |
+| Public | API documentation, endpoint paths, public certificates, sample code | Safe to discuss normally |
+
+When in doubt, treat it as a secret. **What data you need and what you're allowed to call are separate questions: no amount of SKU or file names makes up for missing credentials.**
+
+### How to work safely
+
+#### Before a task — 30 seconds
+
+- Which platforms will this task call, and which credential variables (names only) does it need?
+- Where do those credentials live: a local `.env`, environment variables, a secrets manager, or an already signed-in CLI? **Reference them; don't retrieve their values.**
+- What will you produce: code, docs, email, screenshots, archives, or a commit? Where could a value leak?
+- If credentials are missing, name the variables and ask the user to configure them locally (`.env`, system environment variables, or a secrets manager). **Never ask the user for raw keys in chat**, and never search other projects or old history for an existing key to reuse.
+
+#### Writing code and calling APIs
+
+- Read credentials only at runtime from `process.env` or a local `.env`; never print them. Keep config examples to placeholders in `.env.example`.
+- Log only the method, host and path without query strings, HTTP status, and duration. **Never print** `Authorization` headers, signature strings, sensitive values in `biz_content`, full URLs with tokens, or secrets in request bodies.
+- In error handling, don't `console.log(err)` an entire object that may contain headers; output a redacted message instead.
+- A secret in an error message, URL, front-end bundle, or screenshot counts as a leak.
+- Use least-privilege credentials: read-only keys, separate test keys, IP restrictions, and individual keys per person. Revoke them immediately when someone changes roles or leaves.
+
+#### Before sharing or delivering files
+
+- Review the file list: are there `.env` files, `*.key` files, credential caches, or token-bearing config files? Nothing except `.env.example` belongs in the package.
+- Replace real customer data (names, emails, addresses, order numbers, tracking numbers) with placeholders before sharing docs or tests.
+- For SDKs and toolkits, keep `README` files to variable names and placeholders; use fake values like `test-key` in tests. **Never send a zip containing real keys as a normal attachment.**
+- If you must deliver credentials, use the encrypted process below; otherwise have the user fill in `.env` on their own machine.
+- Run `node scripts/scan-secrets.js <directory-to-deliver>` before delivery (read-only; it never prints secrets). Fix HIGH or CRITICAL findings before sending.
+- Before screenshots, crop or redact API keys, tokens, phone numbers, emails, addresses, order numbers, and internal links. Don't capture an entire environment-variable page.
+
+#### Git and repositories
+
+- Add `.env`, `.env.*` (keep `!.env.example`), `*.key`, `*.pem`, `*.p12`, logs, and local credential files to `.gitignore`.
+- Review `git diff --cached` before committing. Don't run `git commit` or `git push` automatically unless the user explicitly asked you to.
+- Never put tokens in remote URLs, branch names, commit messages, or PR descriptions.
+- **Once a secret is in Git history, it's leaked.** Revoke or rotate it first, then clean the history—and keep treating old copies as exposed.
+
+#### When you must deliver credentials
+
+1. Prefer not to share a common key: ask the platform admin to give the colleague a separate, least-privilege set of credentials.
+2. If you must use an existing key, extract only the fields that are needed (for example `ECCANG_APP_KEY`, `ECCANG_SERVICE_ID`, `ECCANG_SECRET_KEY`, and `ECCANG_API_URL`). **Do not include** unrelated secrets such as admin or viewer password hashes.
+3. Have the user run a local script that reads the original `.env` and writes the target `.env` without printing values. Afterwards, validate the format only (every line `KEY=.+`).
+4. Encrypt the package: **7z + AES-256 + encrypted file names `-mhe=on`**. Use a strong random password. **Don't show the password in chat**; keep it in a separate local file and share it only by phone, in person, or through a separate private channel.
+5. Verify before sending: the correct password opens the archive, and a wrong password cannot even list the file names. Send only through private chat or a restricted internal channel—never a group or the public internet.
+6. Have the recipient run a smoke test to confirm the credentials work without showing the keys. After both sides are done, delete plaintext password files and unencrypted zips.
+7. If you sent a plaintext zip—even a malformed one—treat it as a leak risk: delete all copies and rotate the credentials if necessary.
+
+#### If you suspect or confirm a leak
+
+1. **Stop** using or spreading the key. Don't call the API again just to “check whether it still works.”
+2. Establish the scope: which platform, which key name, where it appeared (chat, logs, screenshots, Git, zip, cloud drive), who could see it, and for how long.
+3. **Notify the owner and revoke or rotate the key in the platform console immediately.** Invalidate related tokens and sessions. Check audit logs, usage, and billing for unusual calls.
+4. Remove visible copies (delete messages and files, clean history, update docs), but cleanup does not replace rotation.
+5. Record the incident without the secret value: timeline, root cause, fix, and guardrails added. Follow your company's security-reporting process.
+
+Full playbook: [`references/incident-response.md`](references/incident-response.md).
+
+### Platform quick reference
+
+| Platform | Common credentials | What matters most |
+|---|---|---|
+| ECCANG (易仓) | `ECCANG_APP_KEY`, `ECCANG_SERVICE_ID`, `ECCANG_SECRET_KEY` | The secret is used only for MD5 signing. Never print signature strings. The base URL is not a secret. Keep `.env` out of the front end and out of zips. |
+| Zendesk | `ZENDESK_API_KEY`, `ZENDESK_EMAIL` | The API token is password-equivalent. Use it only on the server or in local config. |
+| Feishu / Lark | app_id, app_secret, tenant/user access token | Never ship app_secret to the front end. Check document link permissions. Keep tokens out of logs. |
+| DeepSeek / DSH / LLM | `*_API_KEY` environment variables, `~/.dsh/.credentials.yaml`, profile config | Never forward an entire profile or config file (it may contain auth headers or internal base URLs). Reference environment variables instead. |
+| GitHub / GitLab | PAT (`ghp_…` / `github_pat_…`), SSH private keys | No tokens in remote URLs. Revoke immediately if leaked, and check the audit log. |
+| Cloud / databases | AWS access keys, service-account JSON, connection strings with passwords | Prefer short-lived roles. A connection string with a password is a secret. Remove password segments from logs. |
+| Chatbot webhooks | Slack / WeCom / DingTalk webhook URLs | The URL itself is a credential. Don't share it outside the group or paste it into tickets or logs. |
+
+For storage locations, impact, and remediation, see the full [`references/platforms.md`](references/platforms.md).
+
+### Add hard guardrails (recommended)
+
+This skill is a behavior policy: it tells an agent what not to do. **CC Safety Net** is the enforcement layer—it blocks direct reads of `.env` and similar actions. Use both for stronger protection.
+
+- On DSH: `npx -y cc-safety-net@latest install --deepseek-harness` (quit DSH Desktop first; requires Node 22+ and pnpm).
+- If you say it is protecting you, verify with `npx cc-safety-net status` / `doctor` and look for `ready` or `Configured / Verified`.
+- It is **not a sandbox**: it doesn't isolate processes or inspect network traffic. Shell tools provided by plugins (such as `ops_bash`) must be declared with `cc-safety-net rule tool add` before they are checked, and paths such as direct file writes from `run_code` do not pass through it.
+- Without CC Safety Net, the red lines still apply; the skill relies on self-discipline.
+
+### Pre-output checklist
+
+- [ ] No real secret values in the reply, code, docs, tests, logs, or screenshots—only variable names or placeholders
+- [ ] No keys in command-line arguments, URL query strings, or front-end code
+- [ ] The delivery directory has no `.env`, private keys, or credential caches (unless it follows the encrypted credential process and the password was not sent in chat)
+- [ ] `node scripts/scan-secrets.js <directory>` reports no HIGH findings for the delivery directory or repository (or every finding is explained)
+- [ ] Customer names, emails, order numbers, tracking numbers, and similar data in examples are sanitized
+- [ ] `.gitignore` covers `.env*` (keeping examples), `*.key`, and `*.pem`
+- [ ] `git diff --cached` was reviewed; no `git commit` or `git push` without a request
+- [ ] If credentials are missing, the user was told which variable names to configure locally—not asked to paste keys in chat
+- [ ] If a security policy blocked an action, it was stopped and reported with the rule ID, not bypassed
+
+## What's in the repository
+
+```text
 secrets-api-safety/
-├─ SKILL.md                         主文件（agent 读这个；带触发说明）
-├─ README.md                        本文件（给人看的安装/分享说明）
-├─ .gitignore                       防止误提交 .env / 私钥 / 日志等本机凭据文件
-├─ install.ps1                      Codex 一键安装脚本（Windows PowerShell，无需 Git）
-├─ install.sh                       Codex 一键安装脚本（macOS / Linux，无需 Git）
+├─ SKILL.md                         Main instructions for the agent
+├─ README.md                        English overview (this file)
+├─ README.zh-CN.md                  Chinese overview
+├─ .gitignore                       Keeps .env, private keys, logs, and archives out of Git
+├─ install.ps1                      One-line Codex installer for Windows PowerShell
+├─ install.sh                       One-line Codex installer for macOS / Linux
 ├─ references/
-│   ├─ platforms.md                 各平台凭据速查（ECCANG、Zendesk、飞书/Lark、DeepSeek/DSH、GitHub、云/DB/webhook…）
-│   ├─ incident-response.md         泄露处置 SOP + 上报模板
-│   └─ field-notes-this-project.md  这个 ecang 项目真实踩过的坑（脱敏）
+│  ├─ platforms.md                  Platform credentials, storage locations, impact, and remediation
+│  ├─ incident-response.md          Incident-response SOP and reporting template
+│  └─ field-notes-this-project.md   Sanitized lessons from real deliveries
 ├─ scripts/
-│   ├─ scan-secrets.js              只读密钥扫描器：只报 文件:行:规则+长度，不打印密钥
-│   └─ check-env-format.js          .env 格式校验：只看键名/值长度，不打印值
+│  ├─ scan-secrets.js               Read-only secret scanner (reports file:line:rule + length)
+│  └─ check-env-format.js           .env format validator (shows only key names and value lengths)
 └─ templates/
-   ├─ env.example                   占位符 .env 模板
-   └─ AGENTS.safety.snippet.md      可贴进 AGENTS.md 的简明红线
+   ├─ env.example                   Placeholder-only .env template
+   └─ AGENTS.safety.snippet.md      Short safety rules for AGENTS.md
 ```
 
-## 从 GitHub 获取
-
-仓库：<https://github.com/benjaminwng/secrets-api-safety>
+- `SKILL.md` is the canonical instructions for the agent. It is written in Chinese; the security policy above is its English rendering.
+- `scripts/scan-secrets.js` is read-only. It prints only the file, line, rule, and length—never the matched content. For `.env`, `*.pem`, and `*.key` files it reports only the filename without reading the content.
+- `scripts/check-env-format.js` prints only key names and value lengths. It catches empty values and values that slipped onto the next line.
 
 ```powershell
-# 方式一：clone
-git clone https://github.com/benjaminwng/secrets-api-safety.git
+# Scan a directory before sharing (read-only)
+node .\secrets-api-safety\scripts\scan-secrets.js .\your-project
 
-# 方式二：在 GitHub 页面 Code → Download ZIP，解压得到 secrets-api-safety 文件夹
+# Validate .env format (key names and value lengths only)
+node .\secrets-api-safety\scripts\check-env-format.js .\your-project\.env --required ECCANG_APP_KEY,ECCANG_SERVICE_ID,ECCANG_SECRET_KEY
 ```
 
-如果不用一键脚本（例如 DSH），拿到 `secrets-api-safety` 文件夹后按下面「安装到 DSH / 手动安装到 Codex」复制到对应 skills 目录即可。
+The scanners are heuristics. They don't replace judgment and can't inspect chats or screenshots.
 
-## 安装到 DeepSeek Harness（DSH）
+## Manual installation
 
-把整个 `secrets-api-safety` 文件夹复制到用户的 DSH skills 目录（本机实测 DSH 从 `%USERPROFILE%\.dsh\skills\<name>\SKILL.md` 读取）；然后**新开一个会话**，skill 目录里就会出现它（skill 目录在会话开始时生成）。
+### Codex (user level, all projects)
 
 ```powershell
-# 在解压后的上级目录执行（确保当前目录下有 secrets-api-safety 文件夹）
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
+Copy-Item -Recurse -Force .\secrets-api-safety "$env:USERPROFILE\.agents\skills\secrets-api-safety"
+```
+
+### DSH
+
+Copy the `secrets-api-safety` folder to `%USERPROFILE%\.dsh\skills\secrets-api-safety`, then start a new session. The skills directory is read when a session starts.
+
+```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.dsh\skills" | Out-Null
 Copy-Item -Recurse -Force .\secrets-api-safety "$env:USERPROFILE\.dsh\skills\secrets-api-safety"
 Get-ChildItem "$env:USERPROFILE\.dsh\skills\secrets-api-safety" -Recurse -File | Select-Object FullName
 ```
 
-之后在会话里正常提需求，agent 会按 `description` 自动加载；也可以直接说「用 secrets-api-safety skill」。
-
-## 手动安装到 Codex（不用脚本）
-
-Codex 官方文档（`developers.openai.com/codex/skills`，2026-12-28 查阅）的 Skill 位置：
-- 用户级：`$HOME/.agents/skills/`（Windows 即 `%USERPROFILE%\.agents\skills\`）
-- 仓库级：仓库根（或 cwd 到仓库根之间目录）的 `.agents/skills/`
+### Project or team repository
 
 ```powershell
-# 用户级（所有项目可用）
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
-Copy-Item -Recurse -Force .\secrets-api-safety "$env:USERPROFILE\.agents\skills\secrets-api-safety"
-
-# 或：团队仓库里共享（提交到 git）
 New-Item -ItemType Directory -Force .agents\skills | Out-Null
 Copy-Item -Recurse -Force .\secrets-api-safety .agents\skills\secrets-api-safety
 ```
 
-> 有些旧版 Codex 资料写 `~/.codex/skills`；如果 `~/.agents/skills` 没识别到，按你当前 Codex 版本的 skills 文档/选择器核对。文件夹名要叫 `secrets-api-safety`，里面直接是 `SKILL.md`。
+> Some older Codex builds read `~/.codex/skills`. If `~/.agents/skills` isn't recognized, check the skills docs for your Codex version. The skill folder must be named `secrets-api-safety` and contain `SKILL.md` directly.
 
-其他支持 Agent Skills 的工具（如 Claude Code `~/.claude/skills/`）按各自文档放到 skills 目录即可；核心 `SKILL.md` 是通用的。
+## Share with colleagues
 
-## 和 CC Safety Net 的关系（建议一起用）
+Send them the one-line install command above (or the jsDelivr mirror), or share this repository. The package is sanitized and contains no real keys or customer data. For DSH or manual setup, point them to [Manual installation](#manual-installation). The Chinese version of this page is [README.zh-CN.md](README.zh-CN.md).
 
-本 skill 是**行为规则**（教 agent 不该做什么），CC Safety Net 是**硬拦截**（真去读 `.env` 会被拦）。建议同时装：
+## Source and scope
 
-- 配套的 `cc-safety-net-kit`（策略 JSON + README，可向发包人索取；不含凭据）：DSH 里 `npx -y cc-safety-net@latest install --deepseek-harness`（先退出 DSH Desktop；需 Node >=22 + pnpm）。
-- 用 `npx cc-safety-net status` / `doctor` 确认 `ready` / `Configured / Verified` 后再信它。
+This skill is based on real delivery work around `ecang-api-kit`, `ecang-web`, and `cc-safety-net-kit` in November–December 2026. See [`references/field-notes-this-project.md`](references/field-notes-this-project.md) for the sanitized notes. All API keys, order numbers, and customer details in the documentation are placeholders.
 
-## 两个小脚本（给 agent 或自己用）
-
-```powershell
-# 提交/外发前扫描一个目录（只读；只输出命中位置+规则，不打印内容）
-node .\secrets-api-safety\scripts\scan-secrets.js .\你的项目目录
-
-# 检查 .env 格式（只看 key 名和值长度，不打印值）
-node .\secrets-api-safety\scripts\check-env-format.js .\你的项目\.env --required ECCANG_APP_KEY,ECCANG_SERVICE_ID,ECCANG_SECRET_KEY
-```
-
-> 脚本是启发式辅助；不会替代人工判断，也不会检查聊天记录/截图。
-
-## 来源
-
-基于 2026-11/12 这个工作区 `ecang-api-kit`、`ecang-web` 交付过程与 `cc-safety-net-kit` 的实际经验整理（详见 `references/field-notes-this-project.md`）。已脱敏：文档中所有 API key、订单号、客户信息均为占位符。
+This skill is a soft policy, not an enforcement layer. Pair it with CC Safety Net for hard blocks, and keep human review in the loop.
